@@ -2,6 +2,7 @@
 
 An institutional-grade, top-down quantitative trading engine, out-of-sample walk-forward backtester, Bayesian Monte Carlo risk gate, and multi-broker order router. Designed for seamless integration with **REST API pipelines**, **AI Trading Agents**, and **Claude Desktop via Model Context Protocol (`universal-quant-tournament-mcp`)** with direct local **MetaTrader 5 (MT5)**, and **Alpaca** execution support.
 
+[![M8ven Score](https://m8ven.ai/badge/mcp/pyrochem-universal-quant-tournament-mcp-1hnojt?v=7cffccd37a10c01ff64518346219bb25)](https://m8ven.ai/mcp/pyrochem-universal-quant-tournament-mcp-1hnojt?s=readme)
 ---
 
 ## Claude + Alpaca
