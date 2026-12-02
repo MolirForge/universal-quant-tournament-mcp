@@ -44,9 +44,9 @@
     "heikin-ashi",
     "macd",
     "vwap",
-    "fibonacci"
-	"cursor"
-	"antigravity"
+    "fibonacci",
+	"cursor",
+	"antigravity",
 	"gemini"
   ],
   "dependencies": {
