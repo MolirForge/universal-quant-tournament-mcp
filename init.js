@@ -4,6 +4,17 @@ import os from "node:os";
 import readline from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
 
+function findAntigravityConfigPath(home) {
+  const newPath = path.join(home, ".gemini", "config", "mcp_config.json");
+  const legacyPath = path.join(home, ".gemini", "antigravity", "mcp_config.json");
+
+  if (fs.existsSync(newPath)) return newPath;
+  if (fs.existsSync(legacyPath)) return legacyPath;
+
+  // Default to the current standard path if neither exists yet
+  return newPath;
+}
+
 function findClaudeConfigPath(home, appData, localAppData) {
   if (process.platform === "darwin") {
     return path.join(
@@ -57,6 +68,7 @@ function getClientPaths() {
     claude: findClaudeConfigPath(home, appData, localAppData),
     cursor: path.join(home, ".cursor", "mcp.json"),
     gemini: path.join(home, ".gemini", "settings.json"),
+    antigravity: findAntigravityConfigPath(home),
   };
 }
 
@@ -82,14 +94,14 @@ function upsertMcpConfig(filePath, serverEntry) {
 export async function runInitWizard() {
   const rl = readline.createInterface({ input, output });
 
-  console.log("\n=== Universal Quant Tournament MCP — Setup Wizard ===\n");
   console.log("Which client(s) would you like to configure?");
   console.log("  1) Claude Desktop");
   console.log("  2) Cursor");
   console.log("  3) Gemini CLI");
-  console.log("  4) All of the above\n");
+  console.log("  4) Antigravity");
+  console.log("  5) All of the above\n");
 
-  const choice = (await rl.question("Enter 1, 2, 3, or 4 [default: 4]: ")).trim() || "4";
+  const choice = (await rl.question("Enter 1, 2, 3, 4, or 5 [default: 5]: ")).trim() || "5";
 
   console.log("\nAPI Key (Optional):");
   console.log("  • Press ENTER to start immediately in Free 48-Hour Delayed Preview Mode.");
@@ -116,10 +128,12 @@ export async function runInitWizard() {
     choice === "1" ? [["Claude Desktop", paths.claude]] :
     choice === "2" ? [["Cursor", paths.cursor]] :
     choice === "3" ? [["Gemini CLI", paths.gemini]] :
+    choice === "4" ? [["Antigravity", paths.antigravity]] :
     [
       ["Claude Desktop", paths.claude],
       ["Cursor", paths.cursor],
       ["Gemini CLI", paths.gemini],
+      ["Antigravity", paths.antigravity],
     ];
 
   console.log("");
