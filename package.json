@@ -13,7 +13,9 @@
   "files": [
     "index.js",
     "server.json",
-    "README.md"
+    "README.md",
+	"init.js",
+	"manifest.json"
   ],
   "scripts": {
     "start": "node index.js",

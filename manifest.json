@@ -1,0 +1,39 @@
+{
+  "manifest_version": "0.3",
+  "name": "universal-quant-tournament-mcp",
+  "display_name": "Universal Quant Tournament",
+  "version": "1.0.7",
+  "description": "Walk-forward quantitative strategy tournaments, 1,000-path Monte Carlo stress tests, and multi-broker order routing (MT5 & Alpaca). Works out of the box in free 48-hour delayed preview mode.",
+  "author": {
+    "name": "Molir Forge LLC",
+    "url": "https://github.com/molirforge/universal-quant-tournament-mcp"
+  },
+  "server": {
+    "type": "node",
+    "entry_point": "index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/index.js"],
+      "env": {
+        "MOLIR_API_KEY": "${user_config.molir_api_key}",
+        "RAPIDAPI_KEY": "${user_config.rapidapi_key}"
+      }
+    }
+  },
+  "user_config": {
+    "molir_api_key": {
+      "type": "string",
+      "title": "Molir Forge API Key (Optional)",
+      "description": "Leave blank to run in Free 48-Hour Delayed Preview Mode. Paste your mf_live_... key for real-time live data.",
+      "sensitive": true,
+      "required": false
+    },
+    "rapidapi_key": {
+      "type": "string",
+      "title": "RapidAPI Key (Optional)",
+      "description": "Legacy RapidAPI subscribers can paste their key here instead.",
+      "sensitive": true,
+      "required": false
+    }
+  }
+}
