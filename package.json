@@ -1,14 +1,14 @@
 {
   "name": "universal-quant-tournament-mcp",
   "mcpName": "io.github.Pyrochem/universal-quant-tournament-mcp",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "8-Strategy Quant Tournament & Monte Carlo Risk Gate with Native MT5 & Alpaca Execution.",
   "license": "MIT",
   "author": "Pyrochem",
   "type": "module",
   "main": "index.js",
   "bin": {
-    "universal-quant-tournament-mcp": "./index.js"
+    "universal-quant-tournament-mcp": "index.js"
   },
   "files": [
     "index.js",
@@ -45,6 +45,9 @@
     "macd",
     "vwap",
     "fibonacci"
+	"cursor"
+	"antigravity"
+	"gemini"
   ],
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.27.1",
