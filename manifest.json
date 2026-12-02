@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "universal-quant-tournament-mcp",
   "display_name": "Universal Quant Tournament",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Walk-forward quantitative strategy tournaments, 1,000-path Monte Carlo stress tests, and multi-broker order routing (MT5 & Alpaca). Works out of the box in free 48-hour delayed preview mode.",
   "author": {
     "name": "Molir Forge LLC",
