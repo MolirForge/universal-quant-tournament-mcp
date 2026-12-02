@@ -1,7 +1,7 @@
 {
   "name": "universal-quant-tournament-mcp",
   "mcpName": "io.github.Pyrochem/universal-quant-tournament-mcp",
-  "version": "1.0.7",
+  "version": "1.1.0",
   "description": "8-Strategy Quant Tournament & Monte Carlo Risk Gate with Native MT5 & Alpaca Execution.",
   "license": "MIT",
   "author": "Pyrochem",
@@ -14,8 +14,8 @@
     "index.js",
     "server.json",
     "README.md",
-	"init.js",
-	"manifest.json"
+    "init.js",
+    "manifest.json"
   ],
   "scripts": {
     "start": "node index.js",
