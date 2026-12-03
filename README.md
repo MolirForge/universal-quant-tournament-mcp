@@ -11,11 +11,7 @@ https://github.com/user-attachments/assets/39b13a05-f093-4998-9b28-e8e075893a69
 
 ## Gemini + MT5
 
-
-
 https://github.com/user-attachments/assets/b8559da5-1673-4900-9c4d-2bd479d8abe5
-
-
 
 ## Broker Execution Tiers & Roadmap
 
@@ -152,29 +148,45 @@ Calculates exact position sizing constrained by both your dollar risk budget and
 
 ---
 
-## Claude Desktop MCP & Local MT5 Bridge Setup
+## ⚡ Quick Installation
 
-Use the companion MCP server (`universal-quant-tournament-mcp`) to connect Claude Desktop directly to this API, Alpaca Paper Trading, and your local Windows MetaTrader 5 terminal (with pre-flight `order_check()` validation and live broker bar fetching).
+Try it immediately with **free 48-hour delayed market data**—no API key or credit card required.
 
-```json
-{
-  "mcpServers": {
-    "universal-quant-tournament": {
-      "command": "npx",
-      "args": ["-y", "universal-quant-tournament-mcp"],
-      "env": {
-        "RAPIDAPI_KEY": "YOUR_RAPIDAPI_KEY",
-        "RAPIDAPI_HOST": "universal-quant-strategy-tournament.p.rapidapi.com",
-        "ALPACA_KEY_ID": "PK_YOUR_ALPACA_PAPER_KEY_ID",
-        "ALPACA_SECRET_KEY": "YOUR_ALPACA_PAPER_SECRET_KEY",
-        "ALPACA_PAPER": "true"
-      }
-    }
-  }
-}
+### Option 1: Claude Desktop (Easiest — 1-Click Install)
+No terminal, no JSON editing, and no Node.js required (Claude Desktop includes its own runtime).
+
+1. Download **`universal-quant-tournament-mcp.mcpb`** from the [Latest Release](https://github.com/MolirForge/universal-quant-tournament-mcp/releases/latest).
+2. **Double-click** the `.mcpb` file—or open Claude Desktop → **Settings → Extensions** (or **Settings → Desktop app → Manage Extensions**) and drag the file onto the window.
+3. Click **Install**, leave the API key blank for the free 48-hour preview (or paste your `mf_live_` key for live data), and restart Claude Desktop.
+
+---
+
+### Option 2: Cursor, Antigravity, & Gemini CLI
+
+#### Non-Technical / Double-Click Installers
+Download the launcher for your OS from the [Latest Release](https://github.com/MolirForge/universal-quant-tournament-mcp/releases/latest):
+* **Windows:** Double-click `Install-Quant-Tournament.bat` *(if Windows SmartScreen appears, click **More info → Run anyway**)*. It automatically installs Node.js if needed and runs the setup wizard.
+* **macOS:** Right-click `Install-Quant-Tournament.command` → **Open** *(this clears the macOS unidentified-developer prompt on first run)*.
+
+#### Developers / 1-Line Terminal Install
+Run the interactive setup wizard directly in PowerShell or Terminal:
+```bash
+npx -y universal-quant-tournament-mcp init
 ```
-Skill can be installed via `npx skills add Pyrochem/universal-quant-tournament-mcp`
+The wizard auto-detects and configures **Claude Desktop, Cursor, Gemini CLI, and Antigravity**.
 
+---
+
+## 🔓 Free Preview vs. Live Pro
+
+| Feature | Free Preview | Live Pro (`mf_live_` Key) |
+| :--- | :--- | :--- |
+| Multi-strategy tournament & Monte Carlo math | ✅ Full engine | ✅ Full engine |
+| Market data freshness | 48-hour delayed | ⚡ Real-time live |
+| Rate limit | 20 requests / hour | Unlimited |
+| Live MT5 / Alpaca broker execution | Preview only | ✅ Unlocked |
+
+To unlock real-time data, subscribe via Stripe Checkout and paste your `mf_live_...` key into Claude Desktop's extension settings or re-run `npx -y universal-quant-tournament-mcp init`.
 ## ⚠️ Legal Disclaimer & Risk Disclosure
 
 **For Informational & Educational Purposes Only — Not Financial Advice:**  
