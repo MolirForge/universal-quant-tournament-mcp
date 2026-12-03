@@ -179,8 +179,8 @@ The wizard auto-detects and configures **Claude Desktop, Cursor, Gemini CLI, and
 
 ## 🔓 Free Preview vs. Live Pro
 
-| Feature | Free Preview | Live Pro (`mf_live_` Key) | Live Ultra | Live Mega |
-| :--- | :--- | :--- |
+| Feature | Free Preview | Live Pro (`mf_live_` Key) | Live Ultra (`mf_live_` Key) | Live Mega (`mf_live_` Key) |
+| :--- | :--- | :--- | :--- | :--- |
 | Multi-strategy tournament & Monte Carlo math | ✅ Full engine | ✅ Full engine | ✅ Full engine | ✅ Full engine |
 | Market data freshness | 48-hour delayed | ⚡ Real-time live | ⚡ Real-time live | ⚡ Real-time live |
 | Rate limit | 20 requests / hour | 10 Queries/ Day | 100 Queries/ Day | 1000 Queries/ Day
