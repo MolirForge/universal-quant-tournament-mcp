@@ -179,14 +179,21 @@ The wizard auto-detects and configures **Claude Desktop, Cursor, Gemini CLI, and
 
 ## 🔓 Free Preview vs. Live Pro
 
-| Feature | Free Preview | Live Pro (`mf_live_` Key) |
+| Feature | Free Preview | Live Pro (`mf_live_` Key) | Live Ultra | Live Mega |
 | :--- | :--- | :--- |
-| Multi-strategy tournament & Monte Carlo math | ✅ Full engine | ✅ Full engine |
-| Market data freshness | 48-hour delayed | ⚡ Real-time live |
-| Rate limit | 20 requests / hour | Unlimited |
-| Live MT5 / Alpaca broker execution | Preview only | ✅ Unlocked |
+| Multi-strategy tournament & Monte Carlo math | ✅ Full engine | ✅ Full engine | ✅ Full engine | ✅ Full engine |
+| Market data freshness | 48-hour delayed | ⚡ Real-time live | ⚡ Real-time live | ⚡ Real-time live |
+| Rate limit | 20 requests / hour | 10 Queries/ Day | 100 Queries/ Day | 1000 Queries/ Day
+| Live MT5 / Alpaca broker execution | Preview only | ✅ Unlocked | ✅ Unlocked | ✅ Unlocked |
+
+## Buy Now:
+* [Pro - 10 Queries/ Day](https://buy.stripe.com/fZu00k4m6eYSdUW7Ux6AM01)
+* [Ultra - 100 Queries/ Day](https://buy.stripe.com/6oU9AUg4O182eZ02Ad6AM02)
+* [Mega - 1000 Queries/ Day](https://buy.stripe.com/aFa7sMbOy6smdUW5Mp6AM03)
 
 To unlock real-time data, subscribe via Stripe Checkout and paste your `mf_live_...` key into Claude Desktop's extension settings or re-run `npx -y universal-quant-tournament-mcp init`.
+
+
 ## ⚠️ Legal Disclaimer & Risk Disclosure
 
 **For Informational & Educational Purposes Only — Not Financial Advice:**  
