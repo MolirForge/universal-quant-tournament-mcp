@@ -1,4 +1,4 @@
-# Universal Quant Strategy Tournament & Execution Engine (v1.1.3)
+# Universal Quant Strategy Tournament & Execution Engine (v1.1.4)
 
 An institutional-grade, top-down quantitative trading engine, out-of-sample walk-forward backtester, Bayesian Monte Carlo risk gate, and multi-broker order router. Designed for seamless integration with **REST API pipelines**, **AI Trading Agents**, and **Claude Desktop via Model Context Protocol (`universal-quant-tournament-mcp`)** with direct local **MetaTrader 5 (MT5)**, and **Alpaca** execution support.
 
@@ -36,7 +36,7 @@ Unlike basic indicator scripts that generate unvalidated signals, this engine en
 2. **Higher-Timeframe (HTF) Structure & Regime Classifier:** Evaluates 200-SMA, 400-SMA, 50-EMA, ATR separation, and Bollinger Band width to classify the market into `STRONG_BULLISH_TREND_REGIME`, `STRONG_BEARISH_TREND_REGIME`, `DIRECTIONAL_EXPANSION_REGIME`, `VOLATILITY_SQUEEZE_COILING_REGIME`, or `RANGING_MEAN_REVERTING_REGIME`, dynamically weighting strategy families that fit the active regime.
 3. **Session Killzone & Price-Action Confirmation Guardrails:** Filters historical backtests and live signals by configurable UTC liquidity windows (`london_ny`, `london_only`, `ny_only`, `london_ny_overlap`, `us_equity_regular`, `24_7`, or `custom`). Enforces strict entry-bar candle confirmation (`BULLISH/BEARISH_ENGULFING_CLOSE`, `REJECTION_PINBAR`, or `DISPLACEMENT_CLOSE`) and an **Anti-Exhaustion RSI Guardrail** that prevents momentum/breakout strategies from buying overbought (`RSI > 68`) or shorting oversold (`RSI < 32`) extremes.
 4. **Strict Out-of-Sample (OOS) Bounded Walk-Forward Tournament:** Simultaneously backtests 8 quantitative strategies across a two-stage split (**65% In-Sample / 35% Out-of-Sample**) with spread deduction (`0.04x ATR`) and Bayesian shrinkage. To prevent curve-fitting and mask out-of-sample decay, `win_rate_prior` is strictly capped at the lower bound of the In-Sample, Out-of-Sample, and Full-Sample win rates.
-5. **1,000-Path Bayesian Monte Carlo & Auto-Routed Bracket Execution:** Stress-tests the tournament winner across 1,000 paths (30 trades/path) incorporating Gaussian win-rate dispersion ($\sigma = 6.5\%$), serial loss correlation ($-1.5\%$), spread slippage, and tail stop-gap shocks. Outputs Half-Kelly and Quarter-Kelly sizing benchmarks and builds ready-to-fire bracket payloads (`MARKET_DEAL` when a live trigger candle is active, or `PENDING_LIMIT` pullback orders when awaiting confirmation).
+5. **10,000-Path Bayesian Monte Carlo & Auto-Routed Bracket Execution:** Stress-tests the tournament winner across 10,000 paths (30 trades/path) incorporating Gaussian win-rate dispersion ($\sigma = 6.5\%$), serial loss correlation ($-1.5\%$), spread slippage, and tail stop-gap shocks. Outputs Half-Kelly and Quarter-Kelly sizing benchmarks and builds ready-to-fire bracket payloads (`MARKET_DEAL` when a live trigger candle is active, or `PENDING_LIMIT` pullback orders when awaiting confirmation).
 
 ---
 
@@ -93,7 +93,7 @@ Runs the 5-stage top-down analysis, ForexFactory calendar check, regime classifi
 ---
 
 ### 2. `POST /api/v1/quant/monte-carlo-stress-test`
-Stress-tests a trade setup across 1,000 simulated paths with parameter dispersion, serial correlation, slippage, and tail gap shocks.
+Stress-tests a trade setup across 10,000 simulated paths with parameter dispersion, serial correlation, slippage, and tail gap shocks.
 
 **Example Request Body:**
 ```json
@@ -102,7 +102,7 @@ Stress-tests a trade setup across 1,000 simulated paths with parameter dispersio
   "stop_loss": 2678.00,
   "take_profit": 2700.50,
   "win_rate": 0.545,
-  "paths": 1000,
+  "paths": 10000,
   "trades_per_path": 30,
   "risk_per_trade_pct": 0.015,
   "slippage_bps": 5,

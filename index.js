@@ -308,7 +308,7 @@ async function executeLocalMt5BridgeInternal(bridgePayload) {
 export function createQuantMcpServer() {
   const server = new McpServer({
     name: "universal-quant-tournament-mcp",
-    version: "1.1.3",
+    version: "1.1.4",
   });
 
   // ==========================================================================
@@ -465,12 +465,12 @@ export function createQuantMcpServer() {
   );
 
   // ==========================================================================
-  // TOOL 2: 1,000-Path Bayesian Regime Monte Carlo Risk Gate
+  // TOOL 2: 10,000-Path Bayesian Regime Monte Carlo Risk Gate
   // ==========================================================================
   server.registerTool(
     "run_monte_carlo_stress_test",
 	{
-		description: "Runs a 1,000-path Bayesian Out-of-Sample Monte Carlo simulation and Half-Kelly risk assessment on a strategy's entry, stop-loss, take-profit, and validated win rate.",
+		description: "Runs a 10,000-path Bayesian Out-of-Sample Monte Carlo simulation and Half-Kelly risk assessment on a strategy's entry, stop-loss, take-profit, and validated win rate.",
 		inputSchema: {
 	
       entry_price: z.number().positive().describe("Planned entry price."),
@@ -485,10 +485,10 @@ export function createQuantMcpServer() {
       simulation_paths: z
         .number()
         .int()
-        .min(100)
-        .max(5000)
-        .default(1000)
-        .describe("Number of Monte Carlo paths to simulate (default: 1000)."),
+        .min(500)
+        .max(25000)
+        .default(10000)
+        .describe("Number of Monte Carlo paths to simulate (500 to 25000, default: 10000)."),
       risk_per_trade_pct: z
         .number()
         .min(0.001)
