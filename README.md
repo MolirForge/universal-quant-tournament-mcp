@@ -1,8 +1,9 @@
-# Universal Quant Strategy Tournament & Execution Engine (v1.1.4)
+# Universal Quant Strategy Tournament & Execution Engine (v1.1.5)
 
-An institutional-grade, top-down quantitative trading engine, out-of-sample walk-forward backtester, Bayesian Monte Carlo risk gate, and multi-broker order router. Designed for seamless integration with **REST API pipelines**, **AI Trading Agents**, and **Claude Desktop via Model Context Protocol (`universal-quant-tournament-mcp`)** with direct local **MetaTrader 5 (MT5)**, and **Alpaca** execution support.
+An institutional-grade, top-down quantitative trading engine, out-of-sample walk-forward backtester, 10,000-path Bayesian Monte Carlo risk gate, and multi-broker order router. Designed for seamless integration with **REST API pipelines**, **AI Trading Agents**, and **Claude Desktop / Cursor / Gemini via Model Context Protocol (`universal-quant-tournament-mcp`)** with direct local **MetaTrader 5 (MT5)** and **Alpaca** execution support.
 
 [![M8ven Score](https://m8ven.ai/badge/mcp/pyrochem-universal-quant-tournament-mcp-1hnojt)](https://m8ven.ai/mcp/pyrochem-universal-quant-tournament-mcp-1hnojt?s=readme)
+
 ---
 
 ## Claude + Alpaca
@@ -19,10 +20,10 @@ To ensure institutional reliability, broker integrations are categorized by exec
 
 * **Tier 1: Live Verified Direct Execution (Production Ready)**
   * **MetaTrader 5 (Forex, Metals, Energies & Index CFDs):** Direct local Windows terminal execution via the built-in zero-install Python IPC bridge (`sync_or_execute_local_mt5`). Features sequential mutex queueing, automatic Market Watch symbol activation, live broker OHLCV bar ingestion, account equity/leverage syncing, pre-flight `order_check()` margin/stops validation, and automatic `MARKET_DEAL` vs. `PENDING_LIMIT` order routing.
-  * **Alpaca (US Equities, ETFs & Crypto):** Direct Paper & Live execution via `alpaca_bracket_order` payloads[cite: 1] paired with the companion `@ideadesignmedia/alpaca-mcp` server or Alpaca REST API.
+  * **Alpaca (US Equities, ETFs & Crypto):** Direct Paper & Live execution via `alpaca_bracket_order` payloads using the built-in `sync_or_execute_alpaca` bridge or Alpaca REST API v2.
 * **Tier 2: Universal Webhook JSON Schema (Beta)**
-  * **TradingView / Tradovate Webhook Relay (`tradovate_tradingview_webhook`):** Generates standardized bracket order JSON payloads[cite: 1] compatible with third-party webhook automation relays (such as TradersPost, PickMyTrade, and PineConnector). *Note: When routing CME Futures (`MNQ`, `MES`, `ES`, `NQ`), append your active front-month contract expiry code (e.g., `MNQZ6` for Dec 2026) as required by your relay provider.*
-* **v1.1 Roadmap (In Development)**
+  * **TradingView / Tradovate Webhook Relay (`tradovate_tradingview_webhook`):** Generates standardized bracket order JSON payloads compatible with third-party webhook automation relays (such as TradersPost, PickMyTrade, and PineConnector). *Note: When routing CME Futures (`MNQ`, `MES`, `ES`, `NQ`), append your active front-month contract expiry code (e.g., `MNQZ6` for Dec 2026) as required by your relay provider.*
+* **Upcoming Roadmap (v1.2+)**
   * **TradeLocker Native REST Bridge:** Direct JWT authentication and automatic `tradableInstrumentId` lookup for prop-firm accounts.
   * **Direct Tradovate OAuth2 Bridge:** Native REST order routing without third-party webhook relays.
 
@@ -33,24 +34,25 @@ To ensure institutional reliability, broker integrations are categorized by exec
 Unlike basic indicator scripts that generate unvalidated signals, this engine enforces a strict 5-stage institutional desk workflow before approving any trade:
 
 1. **Live ForexFactory Macro Calendar Filter:** Automatically fetches and caches the official weekly economic calendar feed (`forexfactory.com`). Detects High-Impact (`RED_FOLDER_HIGH_IMPACT`) and Medium-Impact (`ORANGE_FOLDER_MEDIUM_IMPACT`) events affecting the target asset's currency/macro exposure (`USD`, `EUR`, `GBP`, `JPY`, `AUD`, `NZD`, `CAD`, `CHF`, `XAU`, `XAG`) within a 24-hour window and automatically blocks live signal activation if a Red-Folder release is within 60 minutes.
-2. **Higher-Timeframe (HTF) Structure & Regime Classifier:** Evaluates 200-SMA, 400-SMA, 50-EMA, ATR separation, and Bollinger Band width to classify the market into `STRONG_BULLISH_TREND_REGIME`, `STRONG_BEARISH_TREND_REGIME`, `DIRECTIONAL_EXPANSION_REGIME`, `VOLATILITY_SQUEEZE_COILING_REGIME`, or `RANGING_MEAN_REVERTING_REGIME`, dynamically weighting strategy families that fit the active regime.
+2. **Higher-Timeframe (HTF) Structure & Regime Classifier:** Evaluates 200-SMA, 400-SMA, 50-EMA, ATR separation, and Bollinger Band width to classify the market into `STRONG_BULLISH_TREND_REGIME`, `STRONG_BEARISH_TREND_REGIME`, `DIRECTIONAL_EXPANSION_REGIME`, `VOLATILITY_SQUEEZE_COILING_REGIME`, or `RANGING_MEAN_REVERTING_REGIME`, dynamically weighting strategy families (`TREND_PULLBACK`, `MOMENTUM_TREND`, `BREAKOUT`, `MEAN_REVERSION`, `LIQUIDITY_SWEEP`, `SUPPORT_RESISTANCE`) that fit the active regime.
 3. **Session Killzone & Price-Action Confirmation Guardrails:** Filters historical backtests and live signals by configurable UTC liquidity windows (`london_ny`, `london_only`, `ny_only`, `london_ny_overlap`, `us_equity_regular`, `24_7`, or `custom`). Enforces strict entry-bar candle confirmation (`BULLISH/BEARISH_ENGULFING_CLOSE`, `REJECTION_PINBAR`, or `DISPLACEMENT_CLOSE`) and an **Anti-Exhaustion RSI Guardrail** that prevents momentum/breakout strategies from buying overbought (`RSI > 68`) or shorting oversold (`RSI < 32`) extremes.
-4. **Strict Out-of-Sample (OOS) Bounded Walk-Forward Tournament:** Simultaneously backtests 8 quantitative strategies across a two-stage split (**65% In-Sample / 35% Out-of-Sample**) with spread deduction (`0.04x ATR`) and Bayesian shrinkage. To prevent curve-fitting and mask out-of-sample decay, `win_rate_prior` is strictly capped at the lower bound of the In-Sample, Out-of-Sample, and Full-Sample win rates.
-5. **10,000-Path Bayesian Monte Carlo & Auto-Routed Bracket Execution:** Stress-tests the tournament winner across 10,000 paths (30 trades/path) incorporating Gaussian win-rate dispersion ($\sigma = 6.5\%$), serial loss correlation ($-1.5\%$), spread slippage, and tail stop-gap shocks. Outputs Half-Kelly and Quarter-Kelly sizing benchmarks and builds ready-to-fire bracket payloads (`MARKET_DEAL` when a live trigger candle is active, or `PENDING_LIMIT` pullback orders when awaiting confirmation).
+4. **Strict Out-of-Sample (OOS) Bounded Walk-Forward Tournament:** Simultaneously backtests **9 quantitative strategies** across a two-stage split (**65% In-Sample / 35% Out-of-Sample**) with spread deduction (`0.04x ATR`) and Bayesian shrinkage. To prevent curve-fitting and never mask out-of-sample decay, `win_rate_prior` is strictly capped at the lower bound of the In-Sample, Out-of-Sample, and Full-Sample win rates.
+5. **10,000-Path Bayesian Monte Carlo & Auto-Routed Bracket Execution:** Stress-tests the tournament winner across **10,000 paths** (30 trades/path, `Float64Array`-accelerated) incorporating Gaussian win-rate dispersion ($\sigma = 6.5\%$), serial loss correlation ($-1.5\%$), spread slippage, and tail stop-gap shocks. Outputs Half-Kelly and Quarter-Kelly sizing benchmarks and builds ready-to-fire bracket payloads (`MARKET_DEAL` when a live trigger candle is active, or `PENDING_LIMIT` pullback orders when awaiting confirmation).
 
 ---
 
-## The 8 Competing Quantitative Strategies
+## The 9 Competing Quantitative Strategies
 
-Every tournament call ranks all 8 strategies by composite expectancy ($R$), HTF alignment, regime compatibility, and sample reliability:
+Every tournament call ranks all 9 strategies by composite expectancy ($R$), HTF alignment, regime compatibility, and sample reliability:
 
 | Strategy ID | Strategy Name | Family | Stop / Target (ATR) | Core Logic |
 | :--- | :--- | :--- | :--- | :--- |
 | `trend_pullback_champion` | Trend Pullback Champion | `TREND_PULLBACK` | `2.0x` / `4.0x` | 200-SMA trend alignment + RSI pullback (`<=42` Long / `>=58` Short) + candle trigger. |
 | `heikin_ashi_fast_macd` | Heikin-Ashi Momentum + Fast MACD | `MOMENTUM_TREND` | `1.5x` / `3.0x` | Consecutive Heikin-Ashi trend bodies + Fast MACD (`8/21/9`) histogram + RSI exhaustion check. |
 | `bollinger_rsi_mean_reversion` | Institutional Bollinger + RSI Extreme | `MEAN_REVERSION` | `1.5x` / `2.4x` | `2.0 SD` Bollinger Band touch + RSI extreme (`<=34` / `>=66`) targeting 20-SMA equilibrium. |
-| `vwap_mean_reversion` | Session Anchor Elasticity Reversion | `MEAN_REVERSION` | `1.6x` / `2.5x` | `>=0.35%` deviation from rolling 26-bar session VWAP equilibrium. |
-| `ote_fib_liquidity_sweep` | ICT Optimal Trade Entry (OTE) | `LIQUIDITY_SWEEP` | `1.8x` / `3.8x` | 50-bar swing range `0.618–0.786` Fibonacci retracement zone aligned with 200-SMA. |
+| `vwap_mean_reversion` | VWAP Standard Deviation Bands (`±1/±2 SD`) | `MEAN_REVERSION` | `1.6x` / `2.6x` | Volume-weighted SD bands around rolling 26-bar VWAP with slope detection: fades `±1.8 SD` when flat; takes VWAP pullbacks when trending. |
+| `ote_fib_liquidity_sweep` | ICT Order Zones (OB + Sweep + OTE Fib) | `LIQUIDITY_SWEEP` | `1.8x` / `3.8x` | Deterministic Order Block (displacement origin) + resting liquidity wick sweep + 50-bar `0.618–0.786` OTE Fib aligned with 200-SMA. |
+| `sr_pivot_zone_bounce` | Horizontal Support & Resistance Pivot Bounce | `SUPPORT_RESISTANCE` | `1.6x` / `3.0x` | 5-bar fractal pivot clustering (`0.35x ATR` tolerance, `>=2` prior touches) paired with entry-bar candle confirmation. |
 | `beast_volatility_breakout` | Volatility Squeeze & 20-Bar Breakout | `BREAKOUT` | `1.8x` / `3.6x` | 20-bar channel breakout with ATR expansion ratio and RSI anti-exhaustion filter. |
 | `ema_ribbon_trend_following` | EMA Ribbon Trend Following | `MOMENTUM_TREND` | `2.0x` / `4.0x` | Stacked EMA ribbon (`8 > 21 > 50 > 200-SMA`) with non-exhausted RSI confirmation. |
 | `macd_fib_confluence` | Standard MACD + Golden Pocket Fib | `MOMENTUM_TREND` | `2.0x` / `3.6x` | Expanding Standard MACD (`12/26/9`) histogram aligned with 200-SMA structure. |
@@ -69,8 +71,8 @@ Every tournament call ranks all 8 strategies by composite expectancy ($R$), HTF 
 
 ## API Endpoints
 
-### 1. `POST /api/v1/quant/multi-strategy-tournament`
-Runs the 5-stage top-down analysis, ForexFactory calendar check, regime classification, and 8-strategy Out-of-Sample walk-forward tournament.
+### 1. `POST /api/v1/quant/strategy-tournament`
+Runs the 5-stage top-down analysis, ForexFactory calendar check, regime classification, and 9-strategy Out-of-Sample walk-forward tournament.
 
 **Example Request Body:**
 ```json
@@ -87,13 +89,14 @@ Runs the 5-stage top-down analysis, ForexFactory calendar check, regime classifi
 **Key Response Fields:**
 * `top_down_market_context`: HTF structure bias, 400-SMA / 200-SMA slope, detected market regime, active session window status, RSI exhaustion state, and live entry-bar candle confirmation telemetry.
 * `forex_factory_macro_calendar`: Monitored currencies, `high_impact_collision_within_60m` boolean, imminent Red-Folder alerts, and upcoming 24h scheduled macro releases.
+* `indicators`: Moving averages, RSI-14, ATR-14, session VWAP, `vwap_z_score_sd`, `vwap_upper_1sd` / `vwap_lower_1sd`, OTE Fib levels, and `nearest_support_zone` / `nearest_resistance_zone`.
 * `champion_strategy`: Top-ranked strategy with `execution_readiness_status` (`READY_FOR_IMMEDIATE_MARKET_EXECUTION` or `PENDING_PULLBACK_LIMIT_ORDER_RECOMMENDED`), `recommended_order_execution_mode` (`MARKET_DEAL` vs `PENDING_LIMIT`), `win_rate_prior` (strictly OOS-bounded), `zero_edge_breakeven_win_rate`, `entry_price` (auto-routed to pullback limit if unconfirmed), `stop_loss`, and `take_profit`.
-* `leaderboard`: Full ranked array of all 8 strategies with In-Sample and Out-of-Sample win/loss records.
+* `leaderboard`: Full ranked array of all 9 strategies with In-Sample and Out-of-Sample win/loss records.
 
 ---
 
 ### 2. `POST /api/v1/quant/monte-carlo-stress-test`
-Stress-tests a trade setup across 10,000 simulated paths with parameter dispersion, serial correlation, slippage, and tail gap shocks.
+Stress-tests a trade setup across 10,000 simulated paths (configurable from `500` to `25,000`) with parameter dispersion, serial correlation, slippage, and tail gap shocks.
 
 **Example Request Body:**
 ```json
@@ -101,9 +104,8 @@ Stress-tests a trade setup across 10,000 simulated paths with parameter dispersi
   "entry_price": 2685.50,
   "stop_loss": 2678.00,
   "take_profit": 2700.50,
-  "win_rate": 0.545,
-  "paths": 10000,
-  "trades_per_path": 30,
+  "win_rate_prior": 0.545,
+  "simulation_paths": 10000,
   "risk_per_trade_pct": 0.015,
   "slippage_bps": 5,
   "min_probability_of_profit_pct": 65.0
@@ -181,18 +183,21 @@ The wizard auto-detects and configures **Claude Desktop, Cursor, Gemini CLI, and
 
 | Feature | Free Preview | Live Pro (`mf_live_` Key) | Live Ultra (`mf_live_` Key) | Live Mega (`mf_live_` Key) |
 | :--- | :--- | :--- | :--- | :--- |
-| Multi-strategy tournament & Monte Carlo math | ✅ Full engine | ✅ Full engine | ✅ Full engine | ✅ Full engine |
+| 9-strategy tournament & 10,000-path Monte Carlo | ✅ Full engine | ✅ Full engine | ✅ Full engine | ✅ Full engine |
 | Market data freshness | 48-hour delayed | ⚡ Real-time live | ⚡ Real-time live | ⚡ Real-time live |
-| Rate limit | 20 requests / hour | 10 Queries/ Day | 100 Queries/ Day | 1000 Queries/ Day
+| Rate limit | 20 requests / hour | 10 Queries / Day | 100 Queries / Day | 1,000 Queries / Day |
 | Live MT5 / Alpaca broker execution | Preview only | ✅ Unlocked | ✅ Unlocked | ✅ Unlocked |
 
 ## Buy Now:
-* [Pro - 10 Queries/ Day](https://buy.stripe.com/fZu00k4m6eYSdUW7Ux6AM01)
-* [Ultra - 100 Queries/ Day](https://buy.stripe.com/6oU9AUg4O182eZ02Ad6AM02)
-* [Mega - 1000 Queries/ Day](https://buy.stripe.com/aFa7sMbOy6smdUW5Mp6AM03)
+* [Pro - 10 Queries / Day](https://buy.stripe.com/fZu00k4m6eYSdUW7Ux6AM01)
+* [Ultra - 100 Queries / Day](https://buy.stripe.com/6oU9AUg4O182eZ02Ad6AM02)
+* [Mega - 1,000 Queries / Day](https://buy.stripe.com/aFa7sMbOy6smdUW5Mp6AM03)
 
 To unlock real-time data, subscribe via Stripe Checkout and paste your `mf_live_...` key into Claude Desktop's extension settings or re-run `npx -y universal-quant-tournament-mcp init`.
 
+---
+
+*If `universal-quant-tournament-mcp` saved you from writing backtest and risk-sizing boilerplate, drop a ⭐ on GitHub to help other quant builders find it.*
 
 ## ⚠️ Legal Disclaimer & Risk Disclosure
 

@@ -308,7 +308,7 @@ async function executeLocalMt5BridgeInternal(bridgePayload) {
 export function createQuantMcpServer() {
   const server = new McpServer({
     name: "universal-quant-tournament-mcp",
-    version: "1.1.4",
+    version: "1.1.5",
   });
 
   // ==========================================================================
@@ -317,7 +317,7 @@ export function createQuantMcpServer() {
   server.registerTool(
     "run_multi_strategy_tournament",
     {
-		description: "Performs a top-down institutional market evaluation: (1) Pulls live ForexFactory high/medium impact macro events (forex_factory_macro_calendar) and checks forexfactory.com/calendar for scheduled news risk, (2) Classifies Higher-Timeframe (HTF) structure and market regime, (3) Filters historical and live signals by user-definable session liquidity hours using bar timestamps, (4) Requires price-action candle confirmation (Engulfing, Rejection Pinbar, or Displacement close) on the entry bar, and (5) Evaluates 8 quantitative strategies via a two-stage Out-of-Sample walk-forward backtest. Always follow up a tournament result by running monte_carlo_stress_test on the champion setup's entry, stop, target, and win-rate prior.",
+		description: "Performs a top-down institutional market evaluation: (1) Pulls live ForexFactory high/medium impact macro events (forex_factory_macro_calendar) and checks forexfactory.com/calendar for scheduled news risk, (2) Classifies Higher-Timeframe (HTF) structure and market regime, (3) Filters historical and live signals by user-definable session liquidity hours using bar timestamps, (4) Requires price-action candle confirmation (Engulfing, Rejection Pinbar, or Displacement close) on the entry bar, and (5) Evaluates 9 quantitative strategies via a two-stage Out-of-Sample walk-forward backtest. Always follow up a tournament result by running monte_carlo_stress_test on the champion setup's entry, stop, target, and win-rate prior.",
 		inputSchema: {
 			symbol: z
 		.string()
@@ -337,19 +337,20 @@ export function createQuantMcpServer() {
         .default(500)
         .describe("Number of historical OHLCV bars to evaluate (60 to 2000)."),
       strategy_filter: z
-        .enum([
-          "all",
-          "trend_pullback_champion",
-          "heikin_ashi_fast_macd",
-          "bollinger_rsi_mean_reversion",
-          "vwap_mean_reversion",
-          "ote_fib_liquidity_sweep",
-          "beast_volatility_breakout",
-          "ema_ribbon_trend_following",
-          "macd_fib_confluence",
-        ])
-        .default("all")
-        .describe("Set to 'all' for the full 8-strategy tournament, or specify a single strategy ID."),
+     .enum([
+       "all",
+       "trend_pullback_champion",
+       "heikin_ashi_fast_macd",
+       "bollinger_rsi_mean_reversion",
+       "vwap_mean_reversion",
+       "ote_fib_liquidity_sweep",
+       "beast_volatility_breakout",
+       "ema_ribbon_trend_following",
+       "macd_fib_confluence",
+       "sr_pivot_zone_bounce",
+     ])
+     .default("all")
+     .describe("Set to 'all' for the full 9-strategy tournament, or specify a single strategy ID."),
       session_filter: z
         .enum([
           "auto",
