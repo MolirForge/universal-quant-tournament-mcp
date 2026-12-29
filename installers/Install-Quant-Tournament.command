@@ -20,7 +20,7 @@ fi
 
 echo "Starting the setup wizard..."
 echo ""
-npx -y universal-quant-tournament-mcp init
+npx -y universal-quant-tournament-mcp@latest init
 
 echo ""
 echo "======================================================"

@@ -27,7 +27,7 @@ if %errorlevel% neq 0 (
 
 echo Starting the setup wizard...
 echo.
-call npx -y universal-quant-tournament-mcp init
+call npx -y universal-quant-tournament-mcp@latest init
 
 echo.
 echo ======================================================
