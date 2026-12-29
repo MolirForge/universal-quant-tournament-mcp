@@ -1,0 +1,6 @@
+.env
+.env.*
+test/
+*.mcpb
+*.bat
+*.command
