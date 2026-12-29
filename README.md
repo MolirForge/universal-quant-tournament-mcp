@@ -1,8 +1,15 @@
-# Universal Quant Strategy Tournament & Execution Engine (v1.1.6)
+# Universal Quant Strategy Tournament & Execution Engine (v1.1.7)
 
 An institutional-grade, top-down quantitative trading engine, out-of-sample walk-forward backtester, 10,000-path Bayesian Monte Carlo risk gate, and multi-broker order router. Designed for seamless integration with **REST API pipelines**, **AI Trading Agents**, and **Claude Desktop / Cursor / Gemini via Model Context Protocol (`universal-quant-tournament-mcp`)** with direct local **MetaTrader 5 (MT5)** and **Alpaca** execution support.
 
 [![M8ven Score](https://m8ven.ai/badge/mcp/pyrochem-universal-quant-tournament-mcp-1hnojt)](https://m8ven.ai/mcp/pyrochem-universal-quant-tournament-mcp-1hnojt?s=readme)
+
+> ### ⚡ 1-Click Install for Claude Desktop (Free Preview — No API Key Required)
+> Want to test the 10-strategy tournament and 10,000-path Monte Carlo engine in under 60 seconds? No terminal, Python, or JSON setup required:
+> 1. **[Download `universal-quant-tournament-mcp.mcpb` (Latest Release)](https://github.com/MolirForge/universal-quant-tournament-mcp/releases/latest)**
+> 2. **Double-click** the file (or drag and drop it onto your open **Claude Desktop** window) and click **Install**.
+>
+> *(Using Cursor, Gemini CLI, or Antigravity? Jump to [Quick Installation](#-quick-installation).)*
 
 ---
 

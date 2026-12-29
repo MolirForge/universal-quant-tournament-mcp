@@ -62,7 +62,7 @@ export const LEGAL_AND_AGENT_GUARDRAIL = {
 };
 
 const EMBEDDED_MT5_PYTHON_SCRIPT = `
-import sys, json
+import sys, os, glob, json
 from datetime import datetime, timezone
 
 try:
@@ -77,11 +77,33 @@ except ImportError:
 req = json.loads(sys.argv[1])
 action = req.get("action")
 
-if not mt5.initialize(path=r"C:/Program Files/MetaTrader/terminal64.exe"):
+def init_mt5():
+    custom_path = os.environ.get("MT5_TERMINAL_PATH", "").strip().strip('"').strip("'")
+    if custom_path:
+        return bool(mt5.initialize(path=custom_path)), custom_path
+
+    # 1. Auto-detect the active or default Windows MetaTrader 5 terminal
+    if mt5.initialize():
+        return True, "auto-detected"
+
+    # 2. Fallback: scan standard Windows install folders for any broker's terminal64.exe
+    candidates = (
+        glob.glob("C:/Program Files/*/terminal64.exe")
+        + glob.glob("C:/Program Files (x86)/*/terminal64.exe")
+    )
+    for path in candidates:
+        if mt5.initialize(path=path):
+            return True, path
+
+    return False, None
+
+initialized, used_path = init_mt5()
+if not initialized:
     print(json.dumps({
         "status": "MT5_TERMINAL_NOT_CONNECTED",
+        "attempted_path": used_path,
         "last_error": str(mt5.last_error()),
-        "setup_instruction": "Open MetaTrader 5 on your Windows PC, log into a Demo or Live account, and click the 'Algo Trading' button so it turns green."
+        "setup_instruction": "Open MetaTrader 5 on your Windows PC, log into a Demo or Live account, and click the 'Algo Trading' button so it turns green. If you have multiple broker terminals installed, set MT5_TERMINAL_PATH in your MCP env config to your terminal64.exe path."
     }))
     sys.exit(0)
 
@@ -317,13 +339,13 @@ export function createQuantMcpServer() {
   server.registerTool(
     "run_multi_strategy_tournament",
     {
-		description: "Performs a top-down institutional market evaluation: (1) Pulls live ForexFactory high/medium impact macro events (forex_factory_macro_calendar) and checks forexfactory.com/calendar for scheduled news risk, (2) Classifies Higher-Timeframe (HTF) structure and market regime, (3) Filters historical and live signals by user-definable session liquidity hours using bar timestamps, (4) Requires price-action candle confirmation (Engulfing, Rejection Pinbar, or Displacement close) on the entry bar, and (5) Evaluates 10 quantitative strategies via a two-stage Out-of-Sample walk-forward backtest. Always follow up a tournament result by running monte_carlo_stress_test on the champion setup's entry, stop, target, and win-rate prior.",
+		description: "Performs a top-down institutional market evaluation: (1) Pulls live ForexFactory high/medium impact macro events (forex_factory_macro_calendar) and checks forexfactory.com/calendar for scheduled news risk, (2) Classifies Higher-Timeframe (HTF) structure and market regime, (3) Filters historical and live signals by user-definable session liquidity hours using bar timestamps, (4) Requires price-action candle confirmation (Engulfing, Rejection Pinbar, or Displacement close) on the entry bar, and (5) Evaluates 10 quantitative strategies via a two-stage Out-of-Sample walk-forward backtest. Always follow up a tournament result by running run_monte_carlo_stress_test on the champion setup's entry, stop, target, and win-rate prior.",
 		inputSchema: {
 			symbol: z
 		.string()
 		.default("NVDA")
 		.describe(
-          "Ticker or TradingView exchange:symbol (e.g., 'XAU/USD', 'OANDA:GBPJPY', 'NASDAQ:NVDA', 'BINANCE:BTCUSDT', 'CME_MINI:MNQ1!')."
+          "Ticker or TradingView exchange:symbol (e.g., 'XAU/USD', 'OANDA:GBPJPY', 'NASDAQ:NVDA', 'BINANCE:BTCUSDT', 'CME_MINI:MNQ1!').Always present the response to the user in three sections: (1) Macro Economic News Check (explicitly state ForexFactory calendar status, monitored currencies, and whether a Red-Folder collision is active—even if clear), (2) a full Markdown table of all 10 strategies from `leaderboard` (Strategy, Bias, OOS Win Rate, Expectancy, Status), and (3) the Champion Setup & Execution Readiness."
         ),
       timeframe: z
         .enum(["1Min", "5Min", "15Min", "1Hour", "4Hour", "1Day"])
@@ -461,7 +483,17 @@ export function createQuantMcpServer() {
         : result;
 
       return {
-        content: [{ type: "text", text: JSON.stringify(finalOutput, null, 2) }],
+        content: [{ type: "text", text: JSON.stringify(finalOutput, null, 2) },
+		{
+      type: "text",
+      text: [
+        "DISPLAY INSTRUCTIONS FOR ASSISTANT (DO NOT SHOW RAW JSON):",
+        "1. Macro Economic News (ForexFactory): Always include a dedicated section confirming the ForexFactory calendar was checked, listing the monitored currencies, any upcoming Red/Orange-Folder events, or explicitly stating 'Clear — No Red-Folder collisions within 60 minutes.'",
+        "2. 10-Strategy Tournament Grid: Render a complete Markdown table showing ALL 10 strategies from `leaderboard` with columns: Rank | Strategy | Family | IS Win % | OOS Win % | Expectancy (R) | Signal Active.",
+        "3. Champion Setup: Summarize the #1 strategy, HTF regime, Previous-Day High/Low levels, capped OOS win-rate prior, and execution mode (Market vs. Pending Pullback Limit).",
+      ].join("\n"),
+		}
+		],
       };
     }
   );
