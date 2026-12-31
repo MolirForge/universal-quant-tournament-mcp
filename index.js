@@ -330,8 +330,13 @@ async function executeLocalMt5BridgeInternal(bridgePayload) {
 export function createQuantMcpServer() {
   const server = new McpServer({
     name: "universal-quant-tournament-mcp",
-    version: "1.1.6",
+    version: "1.1.8",
   });
+
+  const normalizeSymKey = (sym = "") =>
+    String(sym).toUpperCase().split(":").pop().replace(/[^A-Z0-9]/g, "");
+  const sessionGateState = new Map();
+let lastEvaluatedSymbolKey = null;
 
   // ==========================================================================
   // TOOL 1: Top-Down Regime, ForexFactory Macro, Session Filter & Tournament
@@ -339,13 +344,13 @@ export function createQuantMcpServer() {
   server.registerTool(
     "run_multi_strategy_tournament",
     {
-		description: "Performs a top-down institutional market evaluation: (1) Pulls live ForexFactory high/medium impact macro events (forex_factory_macro_calendar) and checks forexfactory.com/calendar for scheduled news risk, (2) Classifies Higher-Timeframe (HTF) structure and market regime, (3) Filters historical and live signals by user-definable session liquidity hours using bar timestamps, (4) Requires price-action candle confirmation (Engulfing, Rejection Pinbar, or Displacement close) on the entry bar, and (5) Evaluates 10 quantitative strategies via a two-stage Out-of-Sample walk-forward backtest. Always follow up a tournament result by running run_monte_carlo_stress_test on the champion setup's entry, stop, target, and win-rate prior.",
+		description: "Performs a top-down institutional market evaluation: (1) Pulls live ForexFactory high/medium impact macro events (forex_factory_macro_calendar) and checks forexfactory.com/calendar for scheduled news risk, (2) Classifies Higher-Timeframe (HTF) structure and market regime, (3) Filters historical and live signals by user-definable session liquidity hours using bar timestamps, (4) Requires price-action candle confirmation (Engulfing, Rejection Pinbar, or Displacement close) on the entry bar, and (5) Evaluates 10 quantitative strategies via a two-stage Out-of-Sample walk-forward backtest. Only follow up with run_monte_carlo_stress_test if execution_allowed is true; if false, stand aside and do not proceed to order routing.",
 		inputSchema: {
 			symbol: z
 		.string()
 		.default("NVDA")
 		.describe(
-          "Ticker or TradingView exchange:symbol (e.g., 'XAU/USD', 'OANDA:GBPJPY', 'NASDAQ:NVDA', 'BINANCE:BTCUSDT', 'CME_MINI:MNQ1!').Always present the response to the user in three sections: (1) Macro Economic News Check (explicitly state ForexFactory calendar status, monitored currencies, and whether a Red-Folder collision is active—even if clear), (2) a full Markdown table of all 10 strategies from `leaderboard` (Strategy, Bias, OOS Win Rate, Expectancy, Status), and (3) the Champion Setup & Execution Readiness."
+          "Ticker or TradingView exchange:symbol (e.g., 'XAU/USD', 'OANDA:GBPJPY', 'NASDAQ:NVDA', 'BINANCE:BTCUSDT', 'CME_MINI:MNQ1!').Always present the response to the user in three sections: (1) Macro Economic News Check (explicitly state ForexFactory calendar status, monitored currencies, and whether a Red-Folder collision is active—even if clear), (2) a full Markdown table of all 10 strategies from `leaderboard` (Strategy, Bias, OOS Win Rate, Expectancy, Status), and (3) the Champion Setup & Execution Readiness. "
         ),
       timeframe: z
         .enum(["1Min", "5Min", "15Min", "1Hour", "4Hour", "1Day"])
@@ -477,6 +482,20 @@ export function createQuantMcpServer() {
           custom_bars: customBars,
         }
       );
+	  
+	  const symKey = normalizeSymKey(result.symbol || args.symbol);
+      lastEvaluatedSymbolKey = symKey;
+      sessionGateState.set(symKey, {
+        executionAllowed: result.execution_allowed === true,
+        tradeDecision: result.trade_decision || "UNKNOWN",
+        standAsideReasons: result.stand_aside_reasons || [],
+        recommendedMode:
+          result.champion_strategy?.recommended_order_execution_mode || "NO_TRADE",
+        mcPassed: null,
+        mcReasons: [],
+        isDelayedPreview: Boolean(result.preview_mode?.active),
+        updatedAt: Date.now(),
+      });
 
       const finalOutput = mt5Telemetry
         ? { local_mt5_terminal_telemetry: mt5Telemetry, ...result }
@@ -489,9 +508,11 @@ export function createQuantMcpServer() {
       text: [
         "DISPLAY INSTRUCTIONS FOR ASSISTANT (DO NOT SHOW RAW JSON):",
         "1. Macro Economic News (ForexFactory): Always include a dedicated section confirming the ForexFactory calendar was checked, listing the monitored currencies, any upcoming Red/Orange-Folder events, or explicitly stating 'Clear — No Red-Folder collisions within 60 minutes.'",
-        "2. 10-Strategy Tournament Grid: Render a complete Markdown table showing ALL 10 strategies from `leaderboard` with columns: Rank | Strategy | Family | IS Win % | OOS Win % | Expectancy (R) | Signal Active.",
-        "3. Champion Setup: Summarize the #1 strategy, HTF regime, Previous-Day High/Low levels, capped OOS win-rate prior, and execution mode (Market vs. Pending Pullback Limit).",
-      ].join("\n"),
+	    "2. 10-Strategy Tournament Grid: Render a complete Markdown table showing ALL 10 strategies from `leaderboard` with columns: Rank | Strategy | Family | IS Win % | OOS Win % | Expectancy (R) | Signal Active.",
+		result.execution_allowed === false
+          ? `3. TRADE BLOCKED (${result.trade_decision}): STOP HERE. Do NOT call run_monte_carlo_stress_test, build_universal_bracket_order, MT5, or Alpaca. Clearly tell the user to stand aside in cash and list these exact reasons: ${(result.stand_aside_reasons || []).join("; ")}.`
+          : "3. Champion Setup: Summarize the #1 eligible strategy, HTF regime, Previous-Day High/Low levels, capped OOS win-rate prior, and execution mode (MARKET_DEAL vs. PENDING_LIMIT), then run run_monte_carlo_stress_test.",
+       ].join("\n"),
 		}
 		],
       };
@@ -556,6 +577,15 @@ export function createQuantMcpServer() {
         "/api/v1/quant/monte-carlo-stress-test",
         args
       );
+      if (lastEvaluatedSymbolKey && sessionGateState.has(lastEvaluatedSymbolKey)) {
+        const prev = sessionGateState.get(lastEvaluatedSymbolKey);
+        sessionGateState.set(lastEvaluatedSymbolKey, {
+          ...prev,
+          mcPassed: result.institutional_gate_passed === true,
+          mcReasons: result.failed_gate_reasons || [],
+          updatedAt: Date.now(),
+        });
+      }
       return {
         content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
       };
@@ -570,6 +600,10 @@ export function createQuantMcpServer() {
 	{
 		description: "Generates risk-sized, leverage-aware bracket order payloads for Alpaca (Equities/Crypto), MetaTrader 5 (Forex/CFD/Metals with 100 oz Gold lot sizing and USD/JPY cross-rate conversion), and Tradovate/TradingView Webhooks (Futures).",
 		inputSchema: {
+      execution_mode: z
+        .enum(["AUTO", "MARKET", "LIMIT"])
+        .default("AUTO")
+        .describe("Pass 'LIMIT' when champion recommended_order_execution_mode is PENDING_LIMIT, or 'MARKET' for MARKET_DEAL."),
 			symbol: z.string().describe("Asset ticker (e.g., 'XAU/USD', 'GBP/JPY', 'NVDA', 'MNQ')."),
       asset_class: z
         .enum(["EQUITY", "FOREX", "FUTURES", "CRYPTO"])
@@ -614,10 +648,35 @@ export function createQuantMcpServer() {
     },
   },
       
-    async (args) => {
+   async (args) => {
+      const symKey = normalizeSymKey(args.symbol);
+      const gate = sessionGateState.get(symKey);
+      if (gate && (!gate.executionAllowed || gate.mcPassed === false)) {
+        return {
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify(
+                {
+                  status: "ORDER_ROUTING_BLOCKED_BY_QUANT_GATE",
+                  trade_decision: gate.tradeDecision,
+                  reasons: [...gate.standAsideReasons, ...gate.mcReasons],
+                },
+                null,
+                2
+              ),
+            },
+          ],
+        };
+      }
+
       const result = await callQuantTournamentApi(
         "/api/v1/quant/universal-order-router",
-        args
+        {
+          ...args,
+          execution_allowed: gate ? gate.executionAllowed : undefined,
+          institutional_gate_passed: gate ? gate.mcPassed : undefined,
+        }
       );
       return {
         content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
@@ -630,76 +689,122 @@ export function createQuantMcpServer() {
   // ==========================================================================
   server.registerTool(
     "sync_or_execute_local_mt5",
-	{
-		description:
-		"Connects directly to the user's open Windows MetaTrader 5 desktop terminal to either (1) pull live broker OHLCV candles and account equity/leverage, or (2) execute an approved mt5_mql5_order_send bracket order after explicit user confirmation.",
-		inputSchema: {
-		      action: z
-				.enum(["fetch_bars", "execute_order"])
-				.describe("Use 'fetch_bars' to read live candles/account info, or 'execute_order' to fire an approved order."),
-			symbol: z.string().default("GBPJPY").describe("MT5 symbol (e.g., 'XAUUSD', 'GBPJPY', 'EURUSD')."),
-				timeframe: z
-				.enum(["1Min", "5Min", "15Min", "1Hour", "4Hour", "1Day"])
-				.default("15Min")
-				.describe("Candle timeframe when action is 'fetch_bars'."),
-			lookback_bars: z
-				.number()
-				.int()
-				.min(60)
-				.max(2000)
-				.default(250)
-				.describe("Number of MT5 bars to pull when action is 'fetch_bars'."),
-			user_confirmed_execution: z
-				.boolean()
-				.default(false)
-				.describe("MUST be true to execute an order. Only set to true after explicit user confirmation."),
-			mt5_order_payload: z
-				.object({
-				symbol: z.string(),
-				volume: z.number().positive(),
-				type: z.string(),
-				price: z.number().positive(),
-				sl: z.number().positive(),
-				tp: z.number().positive(),
-				deviation: z.number().optional(),
-				magic: z.number().optional(),
-				comment: z.string().optional(),
-				})
-				.optional()
-				.describe("The mt5_mql5_order_send object generated by build_universal_bracket_order."),
-			},
-		annotations: {
-			readOnlyHint: false,
-			destructiveHint: true,
-			idempotentHint: false,
-			openWorldHint: true,
-		},
-	},
+    {
+      description:
+        "Connects directly to the user's open Windows MetaTrader 5 desktop terminal to either (1) pull live broker OHLCV candles and account equity/leverage, or (2) execute an approved mt5_mql5_order_send bracket order after explicit user confirmation.",
+      inputSchema: {
+        action: z
+          .enum(["fetch_bars", "execute_order"])
+          .describe("Use 'fetch_bars' to read live candles/account info, or 'execute_order' to fire an approved order."),
+        symbol: z.string().default("GBPJPY").describe("MT5 symbol (e.g., 'XAUUSD', 'GBPJPY', 'EURUSD')."),
+        timeframe: z
+          .enum(["1Min", "5Min", "15Min", "1Hour", "4Hour", "1Day"])
+          .default("15Min")
+          .describe("Candle timeframe when action is 'fetch_bars'."),
+        lookback_bars: z
+          .number()
+          .int()
+          .min(60)
+          .max(2000)
+          .default(250)
+          .describe("Number of MT5 bars to pull when action is 'fetch_bars'."),
+        user_confirmed_execution: z
+          .boolean()
+          .default(false)
+          .describe("MUST be true to execute an order. Only set to true after explicit user confirmation."),
+        mt5_order_payload: z
+          .object({
+            action: z.string().optional(),
+            symbol: z.string(),
+            volume: z.number().positive(),
+            type: z.string(),
+            price: z.number().positive(),
+            sl: z.number().positive(),
+            tp: z.number().positive(),
+            deviation: z.number().optional(),
+            magic: z.number().optional(),
+            comment: z.string().optional(),
+          })
+          .optional()
+          .describe("The mt5_mql5_order_send object generated by build_universal_bracket_order."),
+      },
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: false,
+        openWorldHint: true,
+      },
+    },
     async (args) => {
-      if (args.action === "execute_order" && !args.user_confirmed_execution) {
-        return {
-          content: [
-            {
-              type: "text",
-              text: JSON.stringify(
-                {
-                  status: "EXECUTION_BLOCKED_AWAITING_USER_CONFIRMATION",
-                  message:
-                    "Present the exact symbol, side, volume (lots), entry, stop_loss, and take_profit to the user first. Only call sync_or_execute_local_mt5 with user_confirmed_execution=true after the user replies confirming execution.",
-                },
-                null,
-                2
-              ),
-            },
-          ],
-        };
-      }
+      if (args.action === "execute_order") {
+        const execSym = normalizeSymKey(
+          args.mt5_order_payload?.symbol || args.symbol
+        );
+        const gate = sessionGateState.get(execSym);
+        if (gate && (!gate.executionAllowed || gate.mcPassed === false)) {
+          return {
+            content: [
+              {
+                type: "text",
+                text: JSON.stringify(
+                  {
+                    status: "EXECUTION_BLOCKED_BY_QUANT_GATE",
+                    trade_decision: gate.tradeDecision,
+                    reasons: [...gate.standAsideReasons, ...gate.mcReasons],
+                  },
+                  null,
+                  2
+                ),
+              },
+            ],
+          };
+        }
 
+        if (!args.user_confirmed_execution) {
+          return {
+            content: [
+              {
+                type: "text",
+                text: JSON.stringify(
+                  {
+                    status: "EXECUTION_BLOCKED_AWAITING_USER_CONFIRMATION",
+                    message:
+                      "Present the exact symbol, side, volume (lots), entry, stop_loss, and take_profit to the user first. Only call sync_or_execute_local_mt5 with user_confirmed_execution=true after the user replies confirming execution.",
+                  },
+                  null,
+                  2
+                ),
+              },
+            ],
+          };
+        }
+
+        const activeMolirKey = (process.env.MOLIR_API_KEY || MOLIR_API_KEY).trim();
+        const activeRapidKey = (process.env.RAPIDAPI_KEY || RAPIDAPI_KEY).trim();
+        if (!activeMolirKey && !activeRapidKey) {
+          return {
+            content: [
+              {
+                type: "text",
+                text: JSON.stringify(
+                  {
+                    status: "EXECUTION_BLOCKED_FREE_PREVIEW_MODE",
+                    message:
+                      "Live broker execution requires an active MOLIR_API_KEY (Stripe) or RAPIDAPI_KEY. Subscribe to unlock live execution.",
+                  },
+                  null,
+                  2
+                ),
+              },
+            ],
+          };
+        }
+      }
       const mt5Result = await runLocalMt5Bridge(args);
       return {
         content: [{ type: "text", text: JSON.stringify(mt5Result, null, 2) }],
       };
-    }	
+    }
   );
   
   // ==========================================================================
@@ -875,6 +980,27 @@ export function createQuantMcpServer() {
         }
 
         if (args.action === "execute_order") {
+          const execSym = normalizeSymKey(args.alpaca_order_payload?.symbol);
+          const gate = sessionGateState.get(execSym);
+          if (gate && (!gate.executionAllowed || gate.mcPassed === false)) {
+            return {
+              content: [
+                {
+                  type: "text",
+                  text: JSON.stringify(
+                    {
+                      status: "EXECUTION_BLOCKED_BY_QUANT_GATE",
+                      trade_decision: gate.tradeDecision,
+                      reasons: [...gate.standAsideReasons, ...gate.mcReasons],
+                    },
+                    null,
+                    2
+                  ),
+                },
+              ],
+            };
+          }
+
           if (!args.user_confirmed_execution) {
             return {
               content: [
@@ -885,6 +1011,27 @@ export function createQuantMcpServer() {
                       status: "EXECUTION_BLOCKED_AWAITING_USER_CONFIRMATION",
                       message:
                         "Present the exact symbol, side, qty, limit_price, stop_loss, and take_profit to the user first. Only call sync_or_execute_alpaca with user_confirmed_execution=true after the user confirms.",
+                    },
+                    null,
+                    2
+                  ),
+                },
+              ],
+            };
+          }
+
+          const activeMolirKey = (process.env.MOLIR_API_KEY || MOLIR_API_KEY).trim();
+          const activeRapidKey = (process.env.RAPIDAPI_KEY || RAPIDAPI_KEY).trim();
+          if (!activeMolirKey && !activeRapidKey) {
+            return {
+              content: [
+                {
+                  type: "text",
+                  text: JSON.stringify(
+                    {
+                      status: "EXECUTION_BLOCKED_FREE_PREVIEW_MODE",
+                      message:
+                        "Live broker execution requires an active MOLIR_API_KEY (Stripe) or RAPIDAPI_KEY. Subscribe to unlock live execution.",
                     },
                     null,
                     2
