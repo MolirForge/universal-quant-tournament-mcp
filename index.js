@@ -330,7 +330,7 @@ async function executeLocalMt5BridgeInternal(bridgePayload) {
 export function createQuantMcpServer() {
   const server = new McpServer({
     name: "universal-quant-tournament-mcp",
-    version: "1.1.8",
+    version: "1.1.9",
   });
 
   const normalizeSymKey = (sym = "") =>
